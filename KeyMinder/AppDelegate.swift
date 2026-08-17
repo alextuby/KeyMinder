@@ -168,7 +168,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func setDefaultInputSource(_ sender: NSMenuItem) {
-        guard let inputSource = sender.representedObject as? TISInputSource else { return }
+        // TISInputSource is a CF-bridged type; `as?` always "succeeds" without a real
+        // runtime check (no public TypeID accessor exists), so `as!` is the honest cast here.
+        let inputSource = sender.representedObject as! TISInputSource
 
         defaultInputSource = inputSource
         windowMonitor.defaultInputSource = defaultInputSource
