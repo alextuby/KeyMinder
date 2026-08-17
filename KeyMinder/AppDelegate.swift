@@ -168,7 +168,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func setDefaultInputSource(_ sender: NSMenuItem) {
-        let inputSource = sender.representedObject as! TISInputSource
+        guard let inputSource = sender.representedObject as? TISInputSource else { return }
 
         defaultInputSource = inputSource
         windowMonitor.defaultInputSource = defaultInputSource
