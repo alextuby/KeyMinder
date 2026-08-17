@@ -9,10 +9,10 @@ import Cocoa
 
 class ViewController: NSViewController {
 
-    private let loginItemCheckbox = NSButton(checkboxWithTitle: "Запускать при входе", target: nil, action: nil)
-    private let menuBarIconCheckbox = NSButton(checkboxWithTitle: "Показывать иконку в меню-баре", target: nil, action: nil)
+    private let loginItemCheckbox = NSButton(checkboxWithTitle: "Launch at Login", target: nil, action: nil)
+    private let menuBarIconCheckbox = NSButton(checkboxWithTitle: "Show menu bar icon", target: nil, action: nil)
     private let hintLabel = NSTextField(wrappingLabelWithString:
-        "Если иконка скрыта, откройте KeyMinder заново из Applications, чтобы вернуть это окно.")
+        "If the icon is hidden, relaunch KeyMinder from Applications to bring this window back.")
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -66,12 +66,6 @@ class ViewController: NSViewController {
     @objc private func menuBarIconToggled() {
         let visible = menuBarIconCheckbox.state == .on
         (NSApp.delegate as? AppDelegate)?.setMenuBarIconVisible(visible)
-    }
-
-    override var representedObject: Any? {
-        didSet {
-        // Update the view, if already loaded.
-        }
     }
 
 }

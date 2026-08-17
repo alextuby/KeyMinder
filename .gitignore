@@ -30,6 +30,10 @@ playground.xcworkspace
 # .swiftpm
 
 .build/
+/build/
+
+# Claude Code project instructions (local-only)
+CLAUDE.md
 
 # CocoaPods
 #

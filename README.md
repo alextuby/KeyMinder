@@ -27,13 +27,24 @@ I really hope it'll help other as it helped me.
 
 > **Note:** This app requires **Accessibility permissions** to function.
 
-1. **Build** the project in Xcode (macOS target).
-2. **Run** the app. It will prompt for Accessibility permissions.
-3. Go to `System Settings > Privacy & Security > Accessibility`
+### From a release (recommended)
+
+1. Download the latest `KeyMinder-X.Y.dmg` from the [Releases page](https://github.com/PesTospertnyj/KeyMinder/releases).
+2. Open the `.dmg` and drag `KeyMinder.app` into the `Applications` shortcut.
+3. Releases aren't notarized, so Gatekeeper will block the first launch. Either:
+   - Right-click `KeyMinder.app` → **Open**, then confirm **Open** in the warning dialog, or
+   - Run `xattr -cr /Applications/KeyMinder.app` in Terminal first.
+4. Launch the app. It will prompt for Accessibility permissions.
+5. Go to `System Settings > Privacy & Security > Accessibility`
    - Add the app if it's not listed
    - Ensure the checkbox is enabled
-4. The KeyMinder icon will appear in your macOS menu bar.
-5. Choose your **default input source**.
+6. The KeyMinder icon will appear in your macOS menu bar.
+7. Choose your **default input source**.
+
+### From source
+
+1. Build with `./build.sh <version>`, or open the project in Xcode and build the macOS target.
+2. Follow steps 3–7 above.
 
 ---
 
@@ -77,7 +88,7 @@ KeyMinder relies on macOS Accessibility APIs to detect app/window focus. You **m
 ## 🚀 Launch at Login
 
 Disabled by default. Open the KeyMinder menu bar icon → **Settings…** and check
-**Запускать при входе** to enable it. This registers the app as a Login Item via
+**Launch at Login** to enable it. This registers the app as a Login Item via
 `SMAppService`, visible and removable from
 **System Settings → General → Login Items**.
 
@@ -85,8 +96,8 @@ Disabled by default. Open the KeyMinder menu bar icon → **Settings…** and ch
 
 Open it from the menu bar icon → **Settings…**. Two toggles:
 
-- **Запускать при входе** — launch at login (see above).
-- **Показывать иконку в меню-баре** — hide the menu bar icon. If you hide it,
+- **Launch at Login** — see above.
+- **Show menu bar icon** — hide the menu bar icon. If you hide it,
   relaunch `KeyMinder.app` from Applications to bring the Settings window back.
 
 ---
