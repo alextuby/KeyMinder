@@ -36,13 +36,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var windowMonitor: WindowMonitor! // Monitors window and app changes
     var isPerApplication = false // Toggle between per-window and per-application mode
     var defaultInputSource: TISInputSource? // Default input source for new apps
-    
+    var settingsWindow: NSWindow? // The settings window from the storyboard
+
     // Called on app launch
     func applicationDidFinishLaunching(_ notification: Notification) {
         print("=== KeyMider Starting ===")
-        if let window = NSApplication.shared.windows.first {
-                window.setIsVisible(false)
-            }
+        UserDefaults.standard.register(defaults: ["ShowMenuBarIcon": true])
+        settingsWindow = NSApplication.shared.windows.first
         testAccessibilitySetup()
         // Debug: Print the  app location
         let appPath = Bundle.main.bundlePath
@@ -56,10 +56,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Set current input source as default if none is stored
         loadDefaultInputSource()
 
-        print("Creating status bar item...")
-        // Create status bar item
-        setupStatusBar()
-       
+        if UserDefaults.standard.bool(forKey: "ShowMenuBarIcon") {
+            print("Creating status bar item...")
+            setupStatusBar()
+        }
+
         // Initialize window monitor for app/window focus changes
         windowMonitor = WindowMonitor()
         
@@ -83,14 +84,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         
-//        if let bundleID = Bundle.main.bundleIdentifier {
-//            let success = SMLoginItemSetEnabled(bundleID as CFString, true)
-//            print(success ? "✅ Launch at login enabled." : "❌ Failed to enable launch at login.")
-//        } else {
-//            print("❌ Could not get bundle identifier.")
-//        }
-        maybeInstallLaunchAgent()
-        
+        LoginItem.removeLegacyAgent()
+
+        if !UserDefaults.standard.bool(forKey: "HasShownSettings") {
+            UserDefaults.standard.set(true, forKey: "HasShownSettings")
+            showSettings()
+        }
+
         print("KeyMider started successfully!")
     }
     
@@ -141,44 +141,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         print("--- End of Test ---")
     }
     
-    
-    func maybeInstallLaunchAgent() {
-            let label = "com.alextuby.KeyMinder"
-            let plistPath = FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Library/LaunchAgents/\(label).plist")
-
-            if FileManager.default.fileExists(atPath: plistPath.path) {
-                print("🚫 LaunchAgent already exists, skipping installation.")
-                return
-            }
-
-            installLaunchAgent(label: label)
-        }
-
-    func installLaunchAgent(label: String) {
-        let launchAgentDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents")
-        let plistURL = launchAgentDir.appendingPathComponent("\(label).plist")
-        guard let executablePath = Bundle.main.executablePath else {
-            print("❌ Could not determine executable path")
-            return
-        }
-
-        let plist: [String: Any] = [
-            "Label": label,
-            "ProgramArguments": [executablePath],
-            "RunAtLoad": true,
-            "KeepAlive": false
-        ]
-
-        do {
-            try FileManager.default.createDirectory(at: launchAgentDir, withIntermediateDirectories: true)
-            let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
-            try data.write(to: plistURL)
-            print("✅ LaunchAgent installed at \(plistURL.path)")
-        } catch {
-            print("❌ Failed to install LaunchAgent: \(error)")
-        }
-    }
     
     // Sets up the status bar icon and menu
     func setupStatusBar() {
@@ -256,7 +218,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(clearItem)
         
         menu.addItem(NSMenuItem.separator())
-        
+
+        // Settings
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
+        menu.addItem(NSMenuItem.separator())
+
         // Quit
         let quitItem = NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quitItem)
@@ -267,6 +236,28 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // Handler for the status bar button; menu is shown automatically
     @objc func statusBarButtonClicked() {
         // Menu will show automatically
+    }
+
+    // Shows or hides the menu bar icon, persisting the choice
+    func setMenuBarIconVisible(_ visible: Bool) {
+        UserDefaults.standard.set(visible, forKey: "ShowMenuBarIcon")
+        if visible {
+            setupStatusBar()
+        } else if let statusItem = statusItem {
+            NSStatusBar.system.removeStatusItem(statusItem)
+            self.statusItem = nil
+        }
+    }
+
+    // Brings the settings window to front; also the escape hatch when the menu bar icon is hidden
+    @objc func showSettings() {
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings()
+        return true
     }
     
     // Handler to switch between per-app and per-window mode
@@ -345,43 +336,39 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     // Prompts the user for accessibility permissions if not granted
     func requestAccessibilityPermissions() {
-        let trusted = AXIsProcessTrusted()
-        if !trusted {
+        if !AXIsProcessTrusted() {
             print("Accessibility permissions required. Please grant them in System Preferences.")
-            
-            // Try to prompt for permissions first
             let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-            let promptResult = AXIsProcessTrustedWithOptions(options as CFDictionary)
-            
-            if !promptResult {
-//                // Show additional alert with instructions
-//                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-//                    let alert = NSAlert()
-//                    alert.messageText = "Accessibility Access Required"
-//                    alert.informativeText = """
-//                    KeyMider needs accessibility access to monitor window changes.
-//                    
-//                    If the app doesn't appear in the list:
-//                    1. Click the '+' button in Accessibility preferences
-//                    2. Navigate to your app and add it manually
-//                    3. Make sure the checkbox is checked
-//                    
-//                    Then restart the app.
-//                    """
-//                    alert.addButton(withTitle: "Open System Preferences")
-//                    alert.addButton(withTitle: "Quit App")
-//                    
-//                    if alert.runModal() == .alertFirstButtonReturn {
-//                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-//                    }
-//                    
-//                    // Give user time to set permissions, then quit
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                        NSApplication.shared.terminate(nil)
-                    }
-                }
-//            }
+            _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
         }
+    }
+}
+
+// MARK: - Login Item
+// Thin wrapper over SMAppService for the "launch at login" toggle
+enum LoginItem {
+    static let legacyPlistURL = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/LaunchAgents/com.alextuby.KeyMinder.plist")
+
+    static var isEnabled: Bool {
+        SMAppService.mainApp.status == .enabled
+    }
+
+    static func setEnabled(_ enabled: Bool) throws {
+        if enabled {
+            try SMAppService.mainApp.register()
+        } else {
+            try SMAppService.mainApp.unregister()
+        }
+    }
+
+    // Removes the legacy hand-rolled LaunchAgent plist from older versions of the app.
+    // Returns whether a legacy agent was found and removed.
+    @discardableResult
+    static func removeLegacyAgent() -> Bool {
+        guard FileManager.default.fileExists(atPath: legacyPlistURL.path) else { return false }
+        try? FileManager.default.removeItem(at: legacyPlistURL)
+        return true
     }
 }
 

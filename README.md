@@ -18,7 +18,7 @@ I really hope it'll help other as it helped me.
 - 🧠 Remembers your last used input source for each app/window
 - 🌐 Simple macOS menu bar interface
 - 🔒 Secure & private: all mappings are stored in memory
-- 🛠 Runs automatically at login via LaunchAgent
+- 🛠 Optional launch at login, opt-in via the Settings window
 - ⚙️ No external dependencies, 100% Swift/Cocoa
 
 ---
@@ -41,7 +41,6 @@ I really hope it'll help other as it helped me.
 
 - Logging is printed to the console (`stdout`)
 - Accessibility setup can be tested via the `testAccessibilitySetup()` function
-- `maybeInstallLaunchAgent()` installs a `LaunchAgent` plist to auto-start on login
 
 ---
 
@@ -77,8 +76,18 @@ KeyMinder relies on macOS Accessibility APIs to detect app/window focus. You **m
 
 ## 🚀 Launch at Login
 
-KeyMinder installs a `LaunchAgent` plist file in:
-~/Library/LaunchAgents/com.alextuby.KeyMinder.plist
+Disabled by default. Open the KeyMinder menu bar icon → **Settings…** and check
+**Запускать при входе** to enable it. This registers the app as a Login Item via
+`SMAppService`, visible and removable from
+**System Settings → General → Login Items**.
+
+## ⚙️ Settings Window
+
+Open it from the menu bar icon → **Settings…**. Two toggles:
+
+- **Запускать при входе** — launch at login (see above).
+- **Показывать иконку в меню-баре** — hide the menu bar icon. If you hide it,
+  relaunch `KeyMinder.app` from Applications to bring the Settings window back.
 
 ---
 
